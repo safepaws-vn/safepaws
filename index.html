@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CONFIG.SHOP_NAME — Cửa hàng trực tuyến</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .drawer { transition: transform .28s ease; }
+    .modal-backdrop { background: rgba(15, 23, 42, .55); }
+    .product-card { transition: transform .2s ease, box-shadow .2s ease; }
+    .product-card:hover { transform: translateY(-3px); box-shadow: 0 14px 35px rgba(15,23,42,.09); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+  </style>
+</head>
+<body class="bg-stone-50 text-slate-800">
+  <header class="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-4 sm:px-6">
+      <a href="#" id="brandName" class="shrink-0 text-xl font-black tracking-tight text-slate-900">SAFEPaws</a>
+      <div class="relative ml-auto hidden max-w-md flex-1 sm:block">
+        <span class="pointer-events-none absolute left-3 top-2.5 text-slate-400">⌕</span>
+        <input id="searchInput" type="search" placeholder="Tìm sản phẩm..." class="w-full rounded-full border border-stone-300 bg-stone-50 py-2 pl-9 pr-4 text-sm outline-none focus:border-slate-500" />
+      </div>
+      <button id="cartOpen" class="relative rounded-full bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
+        Giỏ hàng <span id="cartCount" class="ml-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-900">0</span>
+      </button>
+    </div>
+    <div class="px-4 pb-3 sm:hidden">
+      <input id="searchInputMobile" type="search" placeholder="Tìm sản phẩm..." class="w-full rounded-full border border-stone-300 bg-stone-50 px-4 py-2 text-sm outline-none focus:border-slate-500" />
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+    <section class="mb-9 overflow-hidden rounded-3xl bg-slate-900 px-6 py-10 text-white sm:px-10 sm:py-14">
+      <p class="mb-3 text-xs font-bold uppercase tracking-[.25em] text-amber-300">Cửa hàng trực tuyến</p>
+      <h1 class="max-w-2xl text-3xl font-black leading-tight sm:text-5xl">Những món đồ nhỏ, niềm vui lớn.</h1>
+      <p class="mt-4 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">Khám phá các sản phẩm được chọn lọc và đặt hàng dễ dàng ngay trên website.</p>
+    </section>
+
+    <div class="mb-6 flex items-end justify-between gap-3">
+      <div><p class="text-xs font-bold uppercase tracking-widest text-slate-400">Bộ sưu tập</p><h2 class="mt-1 text-2xl font-bold">Sản phẩm nổi bật</h2></div>
+      <p id="productResultCount" class="text-sm text-slate-500"></p>
+    </div>
+    <section id="productGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"></section>
+    <p id="emptyProducts" class="hidden py-16 text-center text-slate-500">Không tìm thấy sản phẩm phù hợp.</p>
+  </main>
+
+  <footer class="border-t border-stone-200 bg-white">
+    <div class="mx-auto max-w-7xl px-4 py-8 text-center text-xs text-slate-500 sm:px-6">© <span id="year"></span> <span id="footerBrand"></span>. Cảm ơn bạn đã ghé thăm.</div>
+  </footer>
+
+  <div id="drawerBackdrop" class="modal-backdrop fixed inset-0 z-40 hidden"></div>
+  <aside id="cartDrawer" class="drawer fixed right-0 top-0 z-50 flex h-full w-full max-w-md translate-x-full flex-col bg-white shadow-2xl">
+    <div class="flex items-center justify-between border-b border-stone-200 px-5 py-4">
+      <div><h2 class="text-xl font-bold">Giỏ hàng</h2><p id="drawerSubtitle" class="text-xs text-slate-500">Các sản phẩm bạn đã chọn</p></div>
+      <button id="cartClose" aria-label="Đóng giỏ hàng" class="rounded-full p-2 text-2xl leading-none hover:bg-stone-100">×</button>
+    </div>
+    <div id="cartItems" class="flex-1 overflow-y-auto px-5 py-4"></div>
+    <div class="border-t border-stone-200 p-5">
+      <div class="mb-4 flex justify-between text-sm"><span class="text-slate-500">Tạm tính</span><strong id="cartSubtotal">0 ₫</strong></div>
+      <button id="checkoutOpen" class="w-full rounded-xl bg-slate-900 px-5 py-3.5 font-bold text-white hover:bg-slate-700">Tiến hành đặt hàng</button>
+      <p class="mt-3 text-center text-xs text-slate-400">Phí vận chuyển được tính ở bước thanh toán.</p>
+    </div>
+  </aside>
+
+  <div id="checkoutModal" class="modal-backdrop fixed inset-0 z-[60] hidden items-center justify-center overflow-y-auto p-3 sm:p-6">
+    <section class="my-auto w-full max-w-2xl rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
+      <div class="mb-6 flex items-start justify-between"><div><p class="text-xs font-bold uppercase tracking-widest text-slate-400">Thông tin giao hàng</p><h2 class="mt-1 text-2xl font-bold">Hoàn tất đơn hàng</h2></div><button data-close="checkoutModal" class="rounded-full p-2 text-2xl leading-none hover:bg-stone-100">×</button></div>
+      <form id="checkoutForm" class="space-y-4">
+        <div><label for="customerName" class="mb-1.5 block text-sm font-semibold">Họ và tên người nhận *</label><input id="customerName" required maxlength="120" autocomplete="name" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-slate-700" placeholder="Nguyễn Văn A" /></div>
+        <div><label for="customerPhone" class="mb-1.5 block text-sm font-semibold">Số điện thoại *</label><input id="customerPhone" required inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[0-9]{10}" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-slate-700" placeholder="0901234567" /></div>
+        <div><label for="customerAddress" class="mb-1.5 block text-sm font-semibold">Địa chỉ nhận hàng chi tiết *</label><textarea id="customerAddress" required maxlength="500" autocomplete="street-address" rows="2" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-slate-700" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"></textarea></div>
+        <div><label for="customerNote" class="mb-1.5 block text-sm font-semibold">Ghi chú đơn hàng</label><textarea id="customerNote" maxlength="500" rows="2" class="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-slate-700" placeholder="Ví dụ: Giao giờ hành chính..."></textarea></div>
+        <div class="rounded-2xl bg-stone-50 p-4">
+          <h3 class="mb-3 font-bold">Tóm tắt đơn hàng</h3><div id="checkoutSummary" class="space-y-2 text-sm"></div>
+          <div class="mt-3 space-y-2 border-t border-stone-200 pt-3 text-sm"><div class="flex justify-between"><span class="text-slate-500">Tạm tính</span><span id="checkoutSubtotal"></span></div><div class="flex justify-between"><span class="text-slate-500">Phí vận chuyển</span><span id="checkoutShipping"></span></div><div class="flex justify-between text-base font-black"><span>Tổng thanh toán</span><span id="checkoutTotal"></span></div></div>
+        </div>
+        <p id="checkoutError" class="hidden text-sm text-red-600"></p>
+        <button id="confirmOrder" type="submit" class="w-full rounded-xl bg-slate-900 px-5 py-3.5 font-bold text-white hover:bg-slate-700">Xác nhận đặt hàng &amp; Lấy mã QR</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="paymentModal" class="modal-backdrop fixed inset-0 z-[70] hidden items-center justify-center overflow-y-auto p-3 sm:p-6">
+    <section class="my-auto w-full max-w-4xl rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
+      <div class="mb-5 flex items-start justify-between"><div><p class="text-xs font-bold uppercase tracking-widest text-emerald-700">Đơn hàng đã được tạo</p><h2 class="mt-1 text-2xl font-bold">Quét mã để thanh toán</h2><p class="mt-1 text-sm text-slate-500">Mã đơn: <strong id="paymentOrderId" class="text-slate-900"></strong></p></div><button id="paymentClose" aria-label="Đóng" class="rounded-full p-2 text-2xl leading-none hover:bg-stone-100">×</button></div>
+      <div class="grid gap-6 md:grid-cols-2">
+        <div class="rounded-2xl bg-stone-50 p-4 text-center">
+          <img id="vietQrImage" alt="Mã QR chuyển khoản ngân hàng" class="mx-auto aspect-square w-full max-w-[300px] rounded-xl bg-white object-contain p-2" />
+          <p class="mt-3 text-sm font-semibold">Mở ứng dụng ngân hàng và quét mã QR</p>
+          <p id="qrError" class="mt-2 hidden text-xs text-red-600">Không tải được mã QR. Bạn có thể chuyển khoản thủ công theo thông tin bên cạnh.</p>
+          <div class="mt-4 rounded-xl bg-white p-3"><p class="text-xs text-slate-500">Thời gian giữ thông tin thanh toán</p><p id="countdown" class="mt-1 text-2xl font-black tabular-nums">15:00</p></div>
+        </div>
+        <div>
+          <h3 class="mb-3 font-bold">Thông tin chuyển khoản</h3>
+          <div id="bankDetails" class="space-y-2"></div>
+          <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Vui lòng kiểm tra đúng số tiền và nội dung chuyển khoản trước khi xác nhận. Đơn hàng sẽ ở trạng thái “Chờ thanh toán” cho đến khi shop kiểm tra giao dịch.</div>
+          <button id="paidButton" class="mt-5 w-full rounded-xl bg-emerald-700 px-5 py-3.5 font-bold text-white hover:bg-emerald-800">Tôi đã chuyển khoản xong</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="thankYouModal" class="modal-backdrop fixed inset-0 z-[80] hidden items-center justify-center p-4">
+    <section class="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-2xl">
+      <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-700">✓</div>
+      <h2 class="text-2xl font-black">Cảm ơn bạn đã đặt hàng!</h2>
+      <p class="mt-2 text-sm leading-6 text-slate-500">Shop đã ghi nhận xác nhận của bạn. Đây chưa phải xác nhận ngân hàng đã nhận được tiền; shop sẽ kiểm tra giao dịch và liên hệ nếu cần.</p>
+      <div class="my-5 rounded-xl bg-stone-50 p-4"><p class="text-xs text-slate-500">Mã đơn hàng của bạn</p><p id="thankYouOrderId" class="mt-1 text-xl font-black tracking-wider"></p></div>
+      <button id="copyOrderId" class="mr-2 rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-bold">Copy mã đơn</button>
+      <button id="finishButton" class="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white">Hoàn tất</button>
+    </section>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-1/2 z-[100] hidden -translate-x-1/2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-xl"></div>
+
+<script>
+/* =========================================================
+   CONFIG — CHỈ CẦN SỬA THÔNG TIN TRONG KHỐI NÀY
+   1) SHOP_NAME: Tên cửa hàng hiển thị trên website.
+   2) SHIPPING_FEE: Phí ship tính bằng VNĐ. Điền 0 nếu freeship.
+   3) GOOGLE_SCRIPT_URL: URL Web App của Google Apps Script.
+      Để trống nếu bạn chưa thiết lập Google Sheets.
+   4) BANK: Thông tin tài khoản nhận chuyển khoản VietQR.
+      BANK_ID là mã ngân hàng VietQR (ví dụ: MB, VCB, ACB...).
+      ACCOUNT_NO là số tài khoản; ACCOUNT_NAME là tên chủ TK.
+   5) PRODUCTS: Sửa tên, giá (VNĐ), mô tả và ảnh sản phẩm.
+      Ảnh mẫu dùng Unsplash; bạn có thể thay bằng URL ảnh của mình.
+   ========================================================= */
+const CONFIG = {
+  SHOP_NAME: "Safepaws",
+  SHIPPING_FEE: 30000,
+  GOOGLE_SCRIPT_URL: "",
+  BANK: {
+    BANK_ID: "MB",
+    ACCOUNT_NO: "0123456789",
+    ACCOUNT_NAME: "NGUYEN VAN A"
+  },
+  PRODUCTS: [
+    { id: "p1", name: "Đồ chơi mèo bằng vải", price: 89000, description: "Món đồ chơi nhỏ xinh cho giờ vui chơi mỗi ngày.", image: "https://images.unsplash.com/photo-1545249390-6baffe4c8e7c?auto=format&fit=crop&w=900&q=85" },
+    { id: "p2", name: "Ổ nằm êm ái", price: 259000, description: "Góc nghỉ ngơi mềm mại và ấm áp cho thú cưng.", image: "https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=900&q=85" },
+    { id: "p3", name: "Túi catnip tự nhiên", price: 59000, description: "Một chút hương thơm thú vị cho mèo khám phá.", image: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=900&q=85" },
+    { id: "p4", name: "Bát ăn tối giản", price: 129000, description: "Thiết kế gọn gàng, dễ vệ sinh sau mỗi bữa ăn.", image: "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=900&q=85" },
+    { id: "p5", name: "Vòng cổ thú cưng", price: 119000, description: "Phụ kiện nhẹ nhàng, xinh xắn cho người bạn nhỏ.", image: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=900&q=85" },
+    { id: "p6", name: "Túi vận chuyển", price: 499000, description: "Giúp những chuyến đi cùng thú cưng thêm thuận tiện.", image: "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?auto=format&fit=crop&w=900&q=85" }
+  ]
+};
+/* ======================= HẾT CONFIG ======================= */
+
+const $ = (id) => document.getElementById(id);
+const money = (n) => new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 }).format(n);
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const CART_KEY = "simple_store_cart_v1";
+let cart = loadCart();
+let currentOrderId = "";
+let countdownTimer = null;
+let toastTimer = null;
+
+function loadCart() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed.filter(x => CONFIG.PRODUCTS.some(p => p.id === x.id) && Number.isInteger(x.qty) && x.qty > 0) : [];
+  } catch { return []; }
+}
+function saveCart() { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
+function cartQty() { return cart.reduce((sum, item) => sum + item.qty, 0); }
+function subtotal() { return cart.reduce((sum, item) => { const p = CONFIG.PRODUCTS.find(x => x.id === item.id); return sum + (p ? p.price * item.qty : 0); }, 0); }
+function total() { return subtotal() + CONFIG.SHIPPING_FEE; }
+function toast(message) {
+  $("toast").textContent = message; $("toast").classList.remove("hidden");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").classList.add("hidden"), 2400);
+}
+function renderProducts(query = "") {
+  const filtered = CONFIG.PRODUCTS.filter(p => (p.name + " " + p.description).toLowerCase().includes(query.toLowerCase().trim()));
+  $("productGrid").innerHTML = filtered.map(p => `
+    <article class="product-card overflow-hidden rounded-2xl border border-stone-200 bg-white">
+      <div class="aspect-[4/3] overflow-hidden bg-stone-100"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" class="h-full w-full object-cover" onerror="this.src='https://placehold.co/800x600/f5f5f4/64748b?text=Product+image'"></div>
+      <div class="p-3 sm:p-5"><h3 class="font-bold leading-snug">${escapeHtml(p.name)}</h3><p class="mt-2 min-h-[40px] text-xs leading-5 text-slate-500 sm:text-sm">${escapeHtml(p.description)}</p>
+      <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><strong class="text-base">${money(p.price)}</strong><button data-add="${escapeHtml(p.id)}" class="rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-bold text-white hover:bg-slate-700 sm:text-sm">Thêm vào giỏ</button></div></div>
+    </article>`).join("");
+  $("productResultCount").textContent = `${filtered.length} sản phẩm`;
+  $("emptyProducts").classList.toggle("hidden", filtered.length !== 0);
+}
+function renderCart() {
+  $("cartCount").textContent = cartQty();
+  $("drawerSubtitle").textContent = `${cartQty()} sản phẩm trong giỏ`;
+  $("cartSubtotal").textContent = money(subtotal());
+  if (!cart.length) {
+    $("cartItems").innerHTML = `<div class="flex h-full flex-col items-center justify-center text-center"><div class="text-5xl">🛍️</div><p class="mt-4 font-bold">Giỏ hàng đang trống</p><p class="mt-1 text-sm text-slate-500">Hãy chọn vài món bạn yêu thích nhé.</p></div>`;
+    $("checkoutOpen").disabled = true; return;
+  }
+  $("checkoutOpen").disabled = false;
+  $("cartItems").innerHTML = cart.map(item => {
+    const p = CONFIG.PRODUCTS.find(x => x.id === item.id); if (!p) return "";
+    return `<div class="flex gap-3 border-b border-stone-100 py-4"><img src="${escapeHtml(p.image)}" alt="" class="h-20 w-20 rounded-xl object-cover"><div class="min-w-0 flex-1"><div class="flex justify-between gap-2"><p class="font-semibold">${escapeHtml(p.name)}</p><button data-remove="${p.id}" class="text-lg text-slate-400 hover:text-red-600">×</button></div><p class="mt-1 text-sm font-bold">${money(p.price)}</p><div class="mt-2 inline-flex items-center rounded-lg border border-stone-200"><button data-change="${p.id}" data-delta="-1" class="px-3 py-1.5">−</button><span class="min-w-8 text-center text-sm">${item.qty}</span><button data-change="${p.id}" data-delta="1" class="px-3 py-1.5">+</button></div></div></div>`;
+  }).join("");
+}
+function openDrawer() { $("drawerBackdrop").classList.remove("hidden"); $("cartDrawer").classList.remove("translate-x-full"); }
+function closeDrawer() { $("drawerBackdrop").classList.add("hidden"); $("cartDrawer").classList.add("translate-x-full"); }
+function showModal(id) { $(id).classList.remove("hidden"); $(id).classList.add("flex"); }
+function hideModal(id) { $(id).classList.add("hidden"); $(id).classList.remove("flex"); }
+function renderCheckoutSummary() {
+  $("checkoutSummary").innerHTML = cart.map(item => { const p = CONFIG.PRODUCTS.find(x => x.id === item.id); return p ? `<div class="flex justify-between gap-3"><span>${escapeHtml(p.name)} × ${item.qty}</span><span class="shrink-0">${money(p.price * item.qty)}</span></div>` : ""; }).join("");
+  $("checkoutSubtotal").textContent = money(subtotal());
+  $("checkoutShipping").textContent = CONFIG.SHIPPING_FEE === 0 ? "Miễn phí" : money(CONFIG.SHIPPING_FEE);
+  $("checkoutTotal").textContent = money(total());
+}
+function makeOrderId() { return "DH" + Math.floor(100000 + Math.random() * 900000); }
+function orderPayload(orderId, customer) {
+  const details = cart.map(item => { const p = CONFIG.PRODUCTS.find(x => x.id === item.id); return `${p.name} x${item.qty} (${money(p.price * item.qty)})`; }).join(" | ");
+  return {
+    orderTime: new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }),
+    orderId, customerName: customer.name, phone: customer.phone, address: customer.address,
+    note: customer.note, products: details, subtotal: subtotal(), shippingFee: CONFIG.SHIPPING_FEE,
+    total: total(), status: "Chờ thanh toán"
+  };
+}
+async function sendOrderToSheet(payload) {
+  if (!CONFIG.GOOGLE_SCRIPT_URL) { console.warn("Chưa cấu hình GOOGLE_SCRIPT_URL. Đơn hàng chưa được gửi lên Google Sheets.", payload); return false; }
+  try {
+    // no-cors phù hợp với Apps Script Web App khi website chạy ở domain khác.
+    // Trình duyệt không cho đọc phản hồi, nên không thể xác nhận Sheet đã ghi thành công.
+    await fetch(CONFIG.GOOGLE_SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+    return true;
+  } catch (error) {
+    console.error("Không gửi được đơn hàng:", error); return false;
+  }
+}
+function startCountdown(seconds = 900) {
+  clearInterval(countdownTimer); let remaining = seconds;
+  const tick = () => {
+    const min = String(Math.floor(remaining / 60)).padStart(2, "0");
+    const sec = String(remaining % 60).padStart(2, "0");
+    $("countdown").textContent = `${min}:${sec}`;
+    if (remaining <= 0) { clearInterval(countdownTimer); $("countdown").textContent = "Đã hết thời gian"; }
+    remaining--;
+  };
+  tick(); countdownTimer = setInterval(tick, 1000);
+}
+function renderPayment(order) {
+  $("paymentOrderId").textContent = order.orderId;
+  const bank = CONFIG.BANK;
+  const qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bank.BANK_ID)}-${encodeURIComponent(bank.ACCOUNT_NO)}-compact2.png?amount=${encodeURIComponent(order.total)}&addInfo=${encodeURIComponent(order.orderId)}&accountName=${encodeURIComponent(bank.ACCOUNT_NAME)}`;
+  $("vietQrImage").src = qrUrl;
+  $("qrError").classList.add("hidden");
+  $("vietQrImage").onerror = () => $("qrError").classList.remove("hidden");
+  const rows = [
+    ["Ngân hàng", bank.BANK_ID], ["Số tài khoản", bank.ACCOUNT_NO],
+    ["Chủ tài khoản", bank.ACCOUNT_NAME], ["Số tiền", String(order.total)],
+    ["Nội dung chuyển khoản", order.orderId]
+  ];
+  $("bankDetails").innerHTML = rows.map(([label, value]) => `<div class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3"><div class="min-w-0"><p class="text-xs text-slate-500">${label}</p><p class="break-all text-sm font-bold">${escapeHtml(label === "Số tiền" ? money(Number(value)) : value)}</p></div><button data-copy="${escapeHtml(value)}" class="shrink-0 rounded-lg bg-stone-100 px-3 py-2 text-xs font-bold hover:bg-stone-200">Copy</button></div>`).join("");
+  startCountdown();
+}
+function resetCart() { cart = []; saveCart(); renderCart(); }
+function closePayment() { clearInterval(countdownTimer); hideModal("paymentModal"); }
+
+$("brandName").textContent = CONFIG.SHOP_NAME;
+$("footerBrand").textContent = CONFIG.SHOP_NAME;
+$("year").textContent = new Date().getFullYear();
+renderProducts(); renderCart();
+
+$("productGrid").addEventListener("click", e => {
+  const btn = e.target.closest("[data-add]"); if (!btn) return;
+  const id = btn.dataset.add; const found = cart.find(x => x.id === id);
+  if (found) found.qty++; else cart.push({ id, qty: 1 });
+  saveCart(); renderCart(); toast("Đã thêm sản phẩm vào giỏ hàng");
+});
+["searchInput", "searchInputMobile"].forEach(id => $(id).addEventListener("input", e => {
+  const other = id === "searchInput" ? "searchInputMobile" : "searchInput";
+  $(other).value = e.target.value; renderProducts(e.target.value);
+}));
+$("cartOpen").addEventListener("click", openDrawer);
+$("cartClose").addEventListener("click", closeDrawer);
+$("drawerBackdrop").addEventListener("click", closeDrawer);
+$("cartItems").addEventListener("click", e => {
+  const change = e.target.closest("[data-change]");
+  const remove = e.target.closest("[data-remove]");
+  if (change) {
+    const item = cart.find(x => x.id === change.dataset.change);
+    if (item) item.qty += Number(change.dataset.delta);
+    cart = cart.filter(x => x.qty > 0);
+  }
+  if (remove) cart = cart.filter(x => x.id !== remove.dataset.remove);
+  saveCart(); renderCart();
+});
+$("checkoutOpen").addEventListener("click", () => {
+  if (!cart.length) return;
+  closeDrawer(); renderCheckoutSummary(); $("checkoutError").classList.add("hidden"); showModal("checkoutModal");
+});
+document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => hideModal(btn.dataset.close)));
+$("checkoutForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const phone = $("customerPhone").value.trim();
+  if (!/^[0-9]{10}$/.test(phone)) { $("checkoutError").textContent = "Số điện thoại phải gồm đúng 10 chữ số."; $("checkoutError").classList.remove("hidden"); return; }
+  if (!cart.length) { hideModal("checkoutModal"); toast("Giỏ hàng đang trống."); return; }
+  const submit = $("confirmOrder"); submit.disabled = true; submit.textContent = "Đang tạo đơn hàng...";
+  const orderId = makeOrderId();
+  const payload = orderPayload(orderId, {
+    name: $("customerName").value.trim(), phone,
+    address: $("customerAddress").value.trim(), note: $("customerNote").value.trim()
+  });
+  currentOrderId = orderId;
+  await sendOrderToSheet(payload);
+  hideModal("checkoutModal"); renderPayment(payload); showModal("paymentModal");
+  submit.disabled = false; submit.textContent = "Xác nhận đặt hàng & Lấy mã QR";
+});
+$("paymentClose").addEventListener("click", () => { closePayment(); toast("Bạn có thể tiếp tục thanh toán theo mã đơn " + currentOrderId); });
+$("bankDetails").addEventListener("click", e => {
+  const btn = e.target.closest("[data-copy]"); if (!btn) return;
+  const raw = btn.dataset.copy;
+  const value = raw === String(total()) ? raw : raw;
+  navigator.clipboard?.writeText(value).then(() => toast("Đã copy thông tin")).catch(() => toast("Không thể copy tự động trên trình duyệt này"));
+});
+$("paidButton").addEventListener("click", () => {
+  if (!currentOrderId) return;
+  $("thankYouOrderId").textContent = currentOrderId;
+  closePayment(); resetCart(); showModal("thankYouModal");
+});
+$("copyOrderId").addEventListener("click", () => {
+  navigator.clipboard?.writeText(currentOrderId).then(() => toast("Đã copy mã đơn hàng")).catch(() => toast("Mã đơn: " + currentOrderId));
+});
+$("finishButton").addEventListener("click", () => hideModal("thankYouModal"));
+</script>
+</body>
+</html>
